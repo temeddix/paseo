@@ -6,6 +6,5 @@ import { useDaemonConfig } from "@/hooks/use-daemon-config";
  */
 export function useForgeIntegrationEnabled(serverId: string | null): boolean {
   const { config } = useDaemonConfig(serverId);
-  // COMPAT(forgeIntegration): added in v0.21.6, older daemons omit the field.
   return config?.forgeIntegration !== false;
 }

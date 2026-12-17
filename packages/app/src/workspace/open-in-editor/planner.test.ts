@@ -147,6 +147,19 @@ describe("planWorkspaceOpenTargets", () => {
     ]);
   });
 
+  it("omits the forge target when Git forge integration is off", () => {
+    const targets = planWorkspaceOpenTargets({
+      workspaceDirectory: "/repo",
+      desktopTargets: [],
+      canUseDesktopBridge: false,
+      isLocalExecution: false,
+      checkoutStatus,
+      forgeIntegrationEnabled: false,
+    });
+
+    expect(targets).toEqual([]);
+  });
+
   it("keeps GitHub target independent and uses blob and tree URLs", () => {
     const blobTargets = planWorkspaceOpenTargets({
       workspaceDirectory: "/repo",

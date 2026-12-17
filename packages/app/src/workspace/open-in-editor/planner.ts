@@ -47,6 +47,8 @@ export interface PlanWorkspaceOpenTargetsInput {
   isLocalExecution: boolean;
   checkoutStatus?: CheckoutStatusForOpenTarget | null;
   forge?: Forge | null;
+  /** The host's Git forge integration setting. Off hides the forge link target. */
+  forgeIntegrationEnabled?: boolean;
 }
 
 function resolveActiveFileForOpenTargets(
@@ -159,8 +161,9 @@ function planForgeOpenTarget(input: {
   resolvedFile: ResolvedWorkspaceFilePaths | null;
   checkoutStatus?: CheckoutStatusForOpenTarget | null;
   forge?: Forge | null;
+  forgeIntegrationEnabled?: boolean;
 }): PlannedForgeOpenTarget | null {
-  if (!input.checkoutStatus?.isGit) {
+  if (input.forgeIntegrationEnabled === false || !input.checkoutStatus?.isGit) {
     return null;
   }
   const forge = input.forge ?? forgeFromRemoteUrl(input.checkoutStatus.remoteUrl) ?? null;

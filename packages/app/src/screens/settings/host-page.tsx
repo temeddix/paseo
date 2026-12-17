@@ -811,8 +811,10 @@ function AutoArchiveMergedWorkspacesCard({ serverId }: { serverId: string }) {
   );
 }
 
+// COMPAT(forgeIntegration): added in v0.21.6, remove the feature gate after 2027-06-17.
 function ForgeIntegrationCard({ serverId }: { serverId: string }) {
   const isConnected = useHostRuntimeIsConnected(serverId);
+  const isSupported = useHostFeature(serverId, "forgeIntegration");
   const { config, patchConfig } = useDaemonConfig(serverId);
 
   const handleValueChange = useCallback(
@@ -828,7 +830,7 @@ function ForgeIntegrationCard({ serverId }: { serverId: string }) {
     [patchConfig],
   );
 
-  if (!isConnected) return null;
+  if (!isConnected || !isSupported) return null;
 
   return (
     <SettingsCard testID="host-page-forge-integration-card">

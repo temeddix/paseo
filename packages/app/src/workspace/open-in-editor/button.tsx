@@ -28,6 +28,7 @@ import { resolveWorkspaceFilePaths, type WorkspaceFileLocation } from "@/workspa
 import { planWorkspaceOpenTargets } from "@/workspace/open-in-editor/planner";
 import type { Theme } from "@/styles/theme";
 import { ForgeBrandIcon } from "@/git/forge-icon";
+import { useForgeIntegrationEnabled } from "@/git/use-forge-integration";
 import { getForgePresentation } from "@/git/forge";
 import { HEADER_CONTROL_HEIGHT } from "@/components/ui/control-geometry";
 import { extraMutedIconColorMapping } from "@/components/ui/icon-button-chrome";
@@ -122,6 +123,7 @@ export function WorkspaceOpenInEditorButton({
     serverId,
     cwd: shouldQueryCheckout ? cwd : "",
   });
+  const forgeIntegrationEnabled = useForgeIntegrationEnabled(serverId);
 
   const targets = useMemo<OpenTarget[]>(
     () =>
@@ -134,6 +136,7 @@ export function WorkspaceOpenInEditorButton({
         isLocalExecution: isLocalDaemon,
         checkoutStatus,
         forge: resolvedForge,
+        forgeIntegrationEnabled,
       }).map((target) => {
         if (target.source === "forge") {
           const presentation = getForgePresentation(target.forge);
@@ -158,6 +161,7 @@ export function WorkspaceOpenInEditorButton({
       checkoutStatus,
       cwd,
       desktopOpenTargets,
+      forgeIntegrationEnabled,
       resolvedForge,
       isDesktopOpenAvailable,
       isLocalDaemon,
