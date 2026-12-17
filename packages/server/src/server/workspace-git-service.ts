@@ -282,6 +282,10 @@ export interface WorkspaceGitService {
     options: WorkspaceGitSnapshotOptions,
   ): Promise<WorkspaceGitRuntimeSnapshot>;
   resolveForge(cwd: string): Promise<ForgeResolution | null>;
+  /** Whether the Git forge integration setting allows any forge request. */
+  isForgeIntegrationEnabled(): boolean;
+  /** Re-evaluates every observed workspace after the setting changed, stopping or restarting forge polls. */
+  onForgeIntegrationChanged(): void;
   getCheckoutDiff(
     cwd: string,
     options: CheckoutDiffCompare,
@@ -987,6 +991,25 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
         createService: (forge) => this.deps.forgeOverrides?.[forge] ?? createForgeService(forge),
         resolveSshHostname: this.deps.resolveSshHostname,
       });
+  }
+
+  isForgeIntegrationEnabled(): boolean {
+    return this.forgeResolver.isEnabled();
+  }
+
+  onForgeIntegrationChanged(): void {
+    if (this.disposed) {
+      return;
+    }
+    for (const target of this.workspaceTargets.values()) {
+      if (target.closed) {
+        continue;
+      }
+      if (!this.forgeResolver.isEnabled()) {
+        this.stopForgePrStatusPollForTarget(target);
+      }
+      this.onWorkspaceStateMayHaveChanged(target.cwd);
+    }
   }
 
   resolveForge(cwd: string): Promise<ForgeResolution | null> {
@@ -3644,7 +3667,7 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
     }
 
     const git = target.latestGit;
-    if (!git?.remoteUrl) {
+    if (!git?.remoteUrl || !this.forgeResolver.isEnabled()) {
       this.stopForgePrStatusPollForTarget(target);
       return;
     }
@@ -4517,6 +4540,12 @@ export class WorkspaceGitServiceImpl implements WorkspaceGitService {
   ): Promise<void> {
     const remoteUrl = target.latestGit?.remoteUrl ?? null;
     target.forgeRefreshedForRemote = { remoteUrl };
+    if (!this.forgeResolver.isEnabled()) {
+      target.latestForge = buildForgeUnavailableSnapshot();
+      target.latestForgeWeb = null;
+      target.latestForgeLoadedAtMs = this.deps.now().getTime();
+      return;
+    }
     const resolution = await this.forgeResolver.resolveFromRemoteUrlAsync(remoteUrl);
     // Every forge gates on the resolver alone: a cloud host matches synchronously
     // and a self-hosted/Enterprise host is recognized by the adapter probe (which

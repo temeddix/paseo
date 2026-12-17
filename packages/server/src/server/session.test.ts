@@ -395,6 +395,8 @@ function createSessionForTest(options: SessionForTestOptions = {}): Session {
     resolveForge: vi.fn().mockResolvedValue({ forge: "github", service: github }),
     // Mirror production: invalidateForge resolves the forge and busts the
     // adapter's cache. The resolved forge here is github, so delegate to it.
+    isForgeIntegrationEnabled: () => true,
+    onForgeIntegrationChanged: () => {},
     invalidateForge: vi.fn((cwd: string) => github.invalidate({ cwd })),
     getProjectSlug: vi.fn(),
     ...options.workspaceGitService,

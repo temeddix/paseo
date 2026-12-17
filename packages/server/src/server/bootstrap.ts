@@ -410,6 +410,7 @@ export interface PaseoDaemonConfig {
     maxProcessConcurrency: number;
   };
   autoArchiveAfterMerge?: boolean;
+  forgeIntegration?: boolean;
   enableTerminalAgentHooks?: boolean;
   appendSystemPrompt?: string;
   terminalProfiles?: TerminalProfile[];
@@ -608,6 +609,7 @@ function createInitialMutableDaemonConfig(config: ResolvedDaemonSettings): Mutab
     providers,
     metadataGeneration: createInitialMetadataGenerationConfig(config),
     autoArchiveAfterMerge: config.autoArchiveAfterMerge ?? false,
+    forgeIntegration: config.forgeIntegration ?? true,
     enableTerminalAgentHooks: config.enableTerminalAgentHooks ?? false,
     idleRuntimeCleanup: config.idleRuntimeCleanup !== false,
     resumeOnStartup: config.resumeOnStartup === true,
@@ -1068,6 +1070,7 @@ async function assemblePaseoDaemon({
   });
   const github = createGitHubService();
   const forgeResolver = createForgeResolver({
+    isEnabled: () => daemonConfigStore.get().forgeIntegration !== false,
     createService: (forge) => (forge === "github" ? github : createForgeService(forge)),
   });
   const workspaceGitService = new WorkspaceGitServiceImpl({
@@ -1630,6 +1633,10 @@ async function assemblePaseoDaemon({
       if (!wsServer) throw new Error("Daemon is not accepting agent messages");
       return wsServer.messageReceipts;
     },
+  });
+  daemonConfigStore.onFieldChange("forgeIntegration", () => {
+    workspaceGitService.onForgeIntegrationChanged();
+    changeRequestWatches.setForgeIntegrationEnabled(forgeResolver.isEnabled());
   });
 
   agentManager.setArchivedQueueBoundary({

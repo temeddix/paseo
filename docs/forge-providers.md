@@ -219,6 +219,10 @@ Run `npm run typecheck` after each implementation slice. If protocol or client
 declarations are stale, run `npm run build:client`; if server/CLI declarations
 are stale, run `npm run build:server`.
 
+## Turning forges off
+
+The host setting `daemon.forgeIntegration` (Settings > Workspaces > Git forge integration, default on) is enforced in `ForgeResolver` through its `isEnabled` option. While it is off the resolver resolves no forge and never runs `git config`, `ssh -G` or a probe, so every consumer sees "no forge" and the snapshot reports `no_remote`. The GitHub-only RPCs that skip the resolver check `WorkspaceGitService.isForgeIntegrationEnabled()` themselves. Changing the setting calls `WorkspaceGitService.onForgeIntegrationChanged()` and `ChangeRequestWatches.setForgeIntegrationEnabled()` so running PR polls and watch observations stop or restart live. A new forge adapter needs no change as long as it is reached through the resolver.
+
 ## Gotchas
 
 - GitHub is a normal registry entry plus released compatibility shims. Keep all

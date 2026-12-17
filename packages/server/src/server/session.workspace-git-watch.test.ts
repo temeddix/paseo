@@ -268,6 +268,8 @@ function createSessionForWorkspaceGitWatchTests(options?: {
       }),
       scheduleRefreshForCwd: () => {},
       onWorkspaceStateMayHaveChanged: () => {},
+      isForgeIntegrationEnabled: () => true,
+      onForgeIntegrationChanged: () => {},
       invalidateForge: () => {},
       getMetrics: () => ({
         checkoutDiffTargetCount: 0,

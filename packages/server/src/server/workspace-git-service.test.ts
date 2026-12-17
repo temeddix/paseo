@@ -9,6 +9,7 @@ import path, { join } from "node:path";
 import type pino from "pino";
 import { ForgeAuthenticationError, ForgeCliMissingError } from "../services/forge-cli-command.js";
 import type { ForgeService } from "../services/forge-service.js";
+import { createForgeResolver } from "../services/forge-resolver.js";
 import { createGitHubService } from "../services/github-service.js";
 import type {
   CheckoutSnapshotFacts,
@@ -3569,6 +3570,62 @@ describe("WorkspaceGitServiceImpl background fetch backoff", () => {
     for (const sub of [...fallbackSubs, initialSub, promotedSub]) {
       sub.unsubscribe();
     }
+    await service.dispose();
+  });
+
+  test("turning the git forge integration off stops the PR poll and on restarts it", async () => {
+    const root = await createTemporaryFolder();
+    const cwd = join(root, "wt");
+    await mkdir(join(cwd, ".git"), { recursive: true });
+
+    const unsubscribe = vi.fn();
+    const retainCurrentPullRequestStatusPoll = vi.fn(() => ({ unsubscribe }));
+    const githubStub: ForgeService = {
+      ...createGitHubServiceStub(),
+      retainCurrentPullRequestStatusPoll,
+    };
+    let enabled = true;
+    const service = createService({
+      getCheckoutStatus: vi.fn(async (statusCwd: string) =>
+        createCheckoutStatus(statusCwd, {
+          currentBranch: "feat-wt",
+          remoteUrl: "https://github.com/acme/repo.git",
+        }),
+      ),
+      getCheckoutSnapshotFacts: vi.fn(async (factsCwd: string) => ({
+        ...createCheckoutSnapshotFacts(factsCwd),
+        currentBranch: "feat-wt",
+        pullRequestLookupTarget: { headRef: "feat-wt" },
+      })),
+      forgeResolver: createForgeResolver({
+        isEnabled: () => enabled,
+        createService: () => githubStub,
+      }),
+    });
+
+    const snapshots: WorkspaceGitRuntimeSnapshot[] = [];
+    const sub = service.registerWorkspace({ cwd }, (snapshot) => snapshots.push(snapshot));
+    await settle(() => {
+      expect(retainCurrentPullRequestStatusPoll).toHaveBeenCalledTimes(1);
+    });
+
+    enabled = false;
+    service.onForgeIntegrationChanged();
+    await settle(() => {
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+      expect(snapshots.at(-1)?.forge.authState).toBe("no_remote");
+    });
+    expect(snapshots.at(-1)?.forge.pullRequest).toBeNull();
+    expect(snapshots.at(-1)?.forgeWeb).toBeUndefined();
+    expect(retainCurrentPullRequestStatusPoll).toHaveBeenCalledTimes(1);
+
+    enabled = true;
+    service.onForgeIntegrationChanged();
+    await settle(() => {
+      expect(retainCurrentPullRequestStatusPoll).toHaveBeenCalledTimes(2);
+    });
+
+    sub.unsubscribe();
     await service.dispose();
   });
 

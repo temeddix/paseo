@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { usePullRequestConnection } from "@/git/pull-request-connection";
+import { useForgeIntegrationEnabled } from "@/git/use-forge-integration";
 import { checkoutPrStatusQueryKey } from "@/git/query-keys";
 import { normalizeForge } from "@/git/forge";
 import { selectPrHintFromStatus, type PrHint } from "@/git/pr-hint";
@@ -26,6 +27,7 @@ export function useCheckoutPrStatusQuery({
 }: UseCheckoutPrStatusQueryOptions) {
   const { t } = useTranslation();
   const { client, isConnected } = usePullRequestConnection(serverId);
+  const forgeIntegrationEnabled = useForgeIntegrationEnabled(serverId);
 
   const query = useQuery({
     queryKey: checkoutPrStatusQueryKey(serverId, cwd),
@@ -35,7 +37,7 @@ export function useCheckoutPrStatusQuery({
       }
       return normalizeCheckoutPrStatusPayload(await client.checkoutPrStatus(cwd));
     },
-    enabled: !!client && isConnected && !!cwd && enabled,
+    enabled: !!client && isConnected && !!cwd && enabled && forgeIntegrationEnabled,
     staleTime: Infinity,
     // Refetch on mount only after explicit invalidation (e.g. reconnect) — see
     // useCheckoutStatusQuery for the rationale.
@@ -44,15 +46,18 @@ export function useCheckoutPrStatusQuery({
     refetchOnWindowFocus: false,
   });
 
+  // A cached payload from before the integration was turned off must not show.
+  const data = forgeIntegrationEnabled ? query.data : undefined;
+
   return {
-    status: query.data?.status ?? null,
-    githubFeaturesEnabled: query.data?.githubFeaturesEnabled ?? true,
-    authState: query.data?.authState,
-    forge: normalizeForge(query.data?.forge),
+    status: data?.status ?? null,
+    githubFeaturesEnabled: forgeIntegrationEnabled && (data?.githubFeaturesEnabled ?? true),
+    authState: data?.authState,
+    forge: normalizeForge(data?.forge),
     // Null until a response arrives, so callers that can infer the forge from
     // the remote URL (e.g. web-URL grammar) don't act on the github default.
-    resolvedForge: query.data === undefined ? null : normalizeForge(query.data.forge),
-    payloadError: query.data?.error ?? null,
+    resolvedForge: data === undefined ? null : normalizeForge(data.forge),
+    payloadError: data?.error ?? null,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     isError: query.isError,
@@ -67,6 +72,7 @@ export function useWorkspacePrHint({
 }: UseCheckoutPrStatusQueryOptions): PrHint | null {
   const { t } = useTranslation();
   const { client, isConnected } = usePullRequestConnection(serverId);
+  const forgeIntegrationEnabled = useForgeIntegrationEnabled(serverId);
 
   const query = useQuery<CheckoutPrStatusPayload, Error, PrHint | null>({
     queryKey: checkoutPrStatusQueryKey(serverId, cwd),
@@ -76,7 +82,7 @@ export function useWorkspacePrHint({
       }
       return normalizeCheckoutPrStatusPayload(await client.checkoutPrStatus(cwd));
     },
-    enabled: !!client && isConnected && !!cwd && enabled,
+    enabled: !!client && isConnected && !!cwd && enabled && forgeIntegrationEnabled,
     staleTime: Infinity,
     // Refetch on mount only after explicit invalidation (e.g. reconnect) — see
     // useCheckoutStatusQuery for the rationale.
@@ -86,5 +92,5 @@ export function useWorkspacePrHint({
     select: selectWorkspacePrHint,
   });
 
-  return query.data ?? null;
+  return forgeIntegrationEnabled ? (query.data ?? null) : null;
 }

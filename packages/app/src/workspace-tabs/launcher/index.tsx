@@ -14,6 +14,7 @@ import SquareTerminal from "lucide-react-native/icons/square-terminal";
 import invariant from "tiny-invariant";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { useDaemonConfig } from "@/hooks/use-daemon-config";
+import { useForgeIntegrationEnabled } from "@/git/use-forge-integration";
 import { pluginIconComponent } from "@/plugins/icons";
 import { useInstalledPlugins } from "@/plugins/registry";
 import type { InstalledPlugin } from "@/plugins/types";
@@ -110,6 +111,7 @@ export function useWorkspaceTabLaunchCatalog(input: {
   const launcher = useContext(NewTabLauncherContext);
   invariant(launcher, "NewTabLauncherProvider is required");
   const { config } = useDaemonConfig(serverId);
+  const forgeIntegrationEnabled = useForgeIntegrationEnabled(serverId);
   const plugins = useInstalledPlugins();
   const isCompact = useIsCompactFormFactor();
 
@@ -192,7 +194,7 @@ export function useWorkspaceTabLaunchCatalog(input: {
         Icon: pullRequestPresentation.icon,
         disabled: false,
         panelKind: "pull_request",
-        hidden: !launcher.showPullRequest,
+        hidden: !launcher.showPullRequest || !forgeIntegrationEnabled,
         launch: launchSelection(BUILT_IN_SELECTIONS.pullRequest),
       },
     };
@@ -240,6 +242,7 @@ export function useWorkspaceTabLaunchCatalog(input: {
     });
   }, [
     config?.terminalProfiles,
+    forgeIntegrationEnabled,
     editTerminalProfiles,
     isCompact,
     launchSelection,

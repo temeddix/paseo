@@ -11,6 +11,7 @@ import {
 import { i18n } from "@/i18n/i18next";
 import { useFetchQuery } from "@/data/query";
 import { parseForgeAuthState } from "@/git/forge";
+import { useForgeIntegrationEnabled } from "@/git/use-forge-integration";
 
 export const FORGE_SEARCH_STALE_TIME = 30_000;
 
@@ -165,9 +166,11 @@ function toLegacyGitHubSearchRequest(request: ForgeSearchOptions): LegacyGitHubS
 
 export function useForgeSearchQuery(input: ForgeSearchQueryInput) {
   const { t } = useTranslation();
+  const forgeIntegrationEnabled = useForgeIntegrationEnabled(input.serverId);
   return useFetchQuery(
     buildForgeSearchQueryOptions({
       ...input,
+      enabled: input.enabled && forgeIntegrationEnabled,
       hostDisconnectedMessage: t("workspace.terminal.hostDisconnected"),
     }),
   );

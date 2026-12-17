@@ -343,6 +343,7 @@ export function HostWorkspacesPage({ serverId }: { serverId: string }) {
         <>
           <SettingsSection title={t("settings.hostSections.workspaces")}>
             <AutoArchiveMergedWorkspacesCard serverId={serverId} />
+            <ForgeIntegrationCard serverId={serverId} />
           </SettingsSection>
           <MetadataGenerationPage serverId={serverId} />
         </>
@@ -804,6 +805,42 @@ function AutoArchiveMergedWorkspacesCard({ serverId }: { serverId: string }) {
           onValueChange={handleValueChange}
           accessibilityLabel="Archive merged PR workspaces"
           testID="host-page-auto-archive-merged-workspaces-switch"
+        />
+      </SettingsRow>
+    </SettingsCard>
+  );
+}
+
+function ForgeIntegrationCard({ serverId }: { serverId: string }) {
+  const isConnected = useHostRuntimeIsConnected(serverId);
+  const { config, patchConfig } = useDaemonConfig(serverId);
+
+  const handleValueChange = useCallback(
+    (next: boolean) => {
+      void patchConfig({ forgeIntegration: next }).catch((error) => {
+        console.error("[HostPage] Failed to update git forge integration", error);
+        Alert.alert(
+          "Unable to update git forge integration",
+          error instanceof Error ? error.message : String(error),
+        );
+      });
+    },
+    [patchConfig],
+  );
+
+  if (!isConnected) return null;
+
+  return (
+    <SettingsCard testID="host-page-forge-integration-card">
+      <SettingsRow
+        label="Git forge integration"
+        hint="Show pull requests and checks from GitHub, GitLab, and Gitea. Turn off to stop all requests to git forges."
+      >
+        <Switch
+          value={config?.forgeIntegration !== false}
+          onValueChange={handleValueChange}
+          accessibilityLabel="Git forge integration"
+          testID="host-page-forge-integration-switch"
         />
       </SettingsRow>
     </SettingsCard>

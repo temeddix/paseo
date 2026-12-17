@@ -42,6 +42,42 @@ describe("forgeForHost", () => {
   });
 });
 
+describe("createForgeResolver with the integration turned off", () => {
+  it("resolves no forge and makes no lookups or probes", async () => {
+    const resolveRemoteUrl = vi.fn(async () => "git@github.com:owner/repo.git");
+    const probeForge = vi.fn(async () => "gitlab");
+    const resolveSshHostname = vi.fn(async (host: string) => host);
+    const resolver = createForgeResolver({
+      resolveRemoteUrl,
+      probeForge,
+      resolveSshHostname,
+      isEnabled: () => false,
+    });
+
+    expect(resolver.isEnabled()).toBe(false);
+    expect(await resolver.resolve("/repo")).toBeNull();
+    expect(resolver.resolveFromRemoteUrl("git@github.com:owner/repo.git")).toBeNull();
+    expect(await resolver.resolveFromRemoteUrlAsync("git@gitlab.example.com:g/p.git")).toBeNull();
+    expect(await resolver.resolveHost("gitea.com")).toBeNull();
+    expect(resolver.getService("github")).toBeNull();
+    expect(resolveRemoteUrl).not.toHaveBeenCalled();
+    expect(probeForge).not.toHaveBeenCalled();
+    expect(resolveSshHostname).not.toHaveBeenCalled();
+  });
+
+  it("follows the setting live", async () => {
+    let enabled = false;
+    const resolver = createForgeResolver({
+      resolveRemoteUrl: async () => "git@github.com:owner/repo.git",
+      isEnabled: () => enabled,
+    });
+
+    expect(await resolver.resolve("/repo")).toBeNull();
+    enabled = true;
+    expect(await resolver.resolve("/repo")).toMatchObject({ forge: "github" });
+  });
+});
+
 describe("createForgeResolver", () => {
   it("resolves a github.com remote to the github forge", async () => {
     const resolver = createForgeResolver({

@@ -1409,6 +1409,8 @@ function createWorkspaceGitServiceStub(): WorkspaceGitService {
     }),
     scheduleRefreshForCwd: () => {},
     onWorkspaceStateMayHaveChanged: () => {},
+    isForgeIntegrationEnabled: () => true,
+    onForgeIntegrationChanged: () => {},
     invalidateForge: () => {},
     dispose: () => {},
   };

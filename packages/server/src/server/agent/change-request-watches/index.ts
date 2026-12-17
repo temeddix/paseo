@@ -884,6 +884,29 @@ export function createChangeRequestWatches(deps: Dependencies) {
         }
       }
     },
+    /**
+     * Follows the Git forge integration setting. Turning it off releases every
+     * observation so no forge request is made, while the stored watches stay.
+     * Turning it on observes the stored watches again.
+     */
+    setForgeIntegrationEnabled(enabled: boolean) {
+      if (closed) return;
+      if (!enabled) {
+        for (const url of [...observations.keys()]) stopObserving(url);
+        return;
+      }
+      for (const group of groups.values()) {
+        if (!group.watchers.length || observations.has(group.url)) continue;
+        try {
+          observe(group.forge, group.url);
+        } catch (error) {
+          deps.logger.warn(
+            { err: error, forge: group.forge, url: group.url },
+            "Could not resume observing change request watch",
+          );
+        }
+      }
+    },
     subscribe,
     async unsubscribe(agentId: string, input: string) {
       const active = matchActiveGroup(input);

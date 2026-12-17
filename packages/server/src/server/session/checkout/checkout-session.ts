@@ -1453,7 +1453,9 @@ export class CheckoutSession {
       // is >= v0.2.0.
       const resolvedForge =
         msg.type === "github_search_request"
-          ? { forge: "github", service: this.github }
+          ? this.workspaceGitService.isForgeIntegrationEnabled()
+            ? { forge: "github", service: this.github }
+            : null
           : await this.resolveForgeService(resolvedCwd);
       if (!resolvedForge) {
         if (msg.type === "github_search_request") {

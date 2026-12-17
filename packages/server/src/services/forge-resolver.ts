@@ -32,9 +32,17 @@ export interface CreateForgeResolverOptions {
   probeForge?: ForgeHostProbe;
   resolveSshHostname?: SshHostnameResolver;
   now?: () => number;
+  /**
+   * Live "Git forge integration" setting. While it returns false the resolver
+   * resolves no forge and makes no request, so every consumer sees "no forge".
+   * Defaults to always on.
+   */
+  isEnabled?: () => boolean;
 }
 
 export interface ForgeResolver {
+  /** Whether the Git forge integration setting currently allows forge lookups. */
+  isEnabled(): boolean;
   /** Resolve the forge for a working directory, or null when none applies. */
   resolve(cwd: string): Promise<ForgeResolution | null>;
   /** Resolve from a known origin remote URL using only the name heuristic + probe cache. */
@@ -79,6 +87,7 @@ export function createForgeResolver(options: CreateForgeResolverOptions = {}): F
   const probeForge = options.probeForge ?? probeRegisteredForgeHost;
   const resolveSsh = options.resolveSshHostname ?? resolveSshHostname;
   const now = options.now ?? Date.now;
+  const isEnabled = options.isEnabled ?? (() => true);
   const services = new Map<string, ForgeService>();
   // Cache the per-host probe result so the synchronous resolveFromRemoteUrl can
   // reuse a forge discovered by an earlier async resolve. Positive results are
@@ -322,13 +331,18 @@ export function createForgeResolver(options: CreateForgeResolverOptions = {}): F
   }
 
   return {
-    resolveFromRemoteUrl,
-    resolveFromRemoteUrlAsync,
-    resolveHost,
-    getService,
+    isEnabled,
+    resolveFromRemoteUrl: (remoteUrl) => (isEnabled() ? resolveFromRemoteUrl(remoteUrl) : null),
+    resolveFromRemoteUrlAsync: async (remoteUrl) =>
+      isEnabled() ? resolveFromRemoteUrlAsync(remoteUrl) : null,
+    resolveHost: async (host) => (isEnabled() ? resolveHost(host) : null),
+    getService: (forge) => (isEnabled() ? getService(forge) : null),
     invalidate,
     dispose,
     async resolve(cwd: string): Promise<ForgeResolution | null> {
+      if (!isEnabled()) {
+        return null;
+      }
       return resolveFromRemoteUrlAsync(await resolveRemoteUrlCached(cwd));
     },
   };

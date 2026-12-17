@@ -9167,6 +9167,9 @@ export class Session {
     >,
   ): Promise<void> {
     try {
+      if (!this.workspaceGitService.isForgeIntegrationEnabled()) {
+        throw new Error("Git forge integration is turned off");
+      }
       const searchRepositories = (this.github as Partial<GitHubService>).searchRepositories;
       if (!searchRepositories) {
         throw new Error("GitHub repository search is unavailable");
