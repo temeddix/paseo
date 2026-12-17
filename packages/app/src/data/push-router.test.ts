@@ -49,6 +49,7 @@ const daemonConfig: MutableDaemonConfig = {
   providers: {},
   metadataGeneration: { providers: [] },
   autoArchiveAfterMerge: false,
+  forgeIntegration: true,
   enableTerminalAgentHooks: false,
   appendSystemPrompt: "",
 };

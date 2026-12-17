@@ -540,9 +540,7 @@ function pickSupportedPatchFields(patch: MutableDaemonConfigPatch): SupportedMut
     ...(patch.autoArchiveAfterMerge !== undefined
       ? { autoArchiveAfterMerge: patch.autoArchiveAfterMerge }
       : {}),
-    ...(patch.forgeIntegration !== undefined
-      ? { forgeIntegration: patch.forgeIntegration }
-      : {}),
+    ...(patch.forgeIntegration !== undefined ? { forgeIntegration: patch.forgeIntegration } : {}),
     ...(patch.enableTerminalAgentHooks !== undefined
       ? { enableTerminalAgentHooks: patch.enableTerminalAgentHooks }
       : {}),

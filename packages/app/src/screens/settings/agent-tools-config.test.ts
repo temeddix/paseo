@@ -17,6 +17,7 @@ function makeConfig(overrides: Partial<MutableDaemonConfig> = {}): MutableDaemon
     providers: {},
     metadataGeneration: { providers: [] },
     autoArchiveAfterMerge: false,
+    forgeIntegration: true,
     enableTerminalAgentHooks: false,
     appendSystemPrompt: "",
     ...overrides,

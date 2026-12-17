@@ -892,7 +892,7 @@ export function createChangeRequestWatches(deps: Dependencies) {
     setForgeIntegrationEnabled(enabled: boolean) {
       if (closed) return;
       if (!enabled) {
-        for (const url of [...observations.keys()]) stopObserving(url);
+        for (const url of observations.keys()) stopObserving(url);
         return;
       }
       for (const group of groups.values()) {

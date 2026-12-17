@@ -205,6 +205,12 @@ export class CheckoutSession {
     return { forge: resolution.forge, service: resolution.service };
   }
 
+  private resolveLegacyGithubService(): { forge: string; service: ForgeService } | null {
+    return this.workspaceGitService.isForgeIntegrationEnabled()
+      ? { forge: "github", service: this.github }
+      : null;
+  }
+
   private async requireForgeService(
     cwd: string,
   ): Promise<{ forge: string; service: ForgeService }> {
@@ -1453,9 +1459,7 @@ export class CheckoutSession {
       // is >= v0.2.0.
       const resolvedForge =
         msg.type === "github_search_request"
-          ? this.workspaceGitService.isForgeIntegrationEnabled()
-            ? { forge: "github", service: this.github }
-            : null
+          ? this.resolveLegacyGithubService()
           : await this.resolveForgeService(resolvedCwd);
       if (!resolvedForge) {
         if (msg.type === "github_search_request") {

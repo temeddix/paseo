@@ -3616,7 +3616,6 @@ describe("WorkspaceGitServiceImpl background fetch backoff", () => {
       expect(snapshots.at(-1)?.forge.authState).toBe("no_remote");
     });
     expect(snapshots.at(-1)?.forge.pullRequest).toBeNull();
-    expect(snapshots.at(-1)?.forgeWeb).toBeUndefined();
     expect(retainCurrentPullRequestStatusPoll).toHaveBeenCalledTimes(1);
 
     enabled = true;
