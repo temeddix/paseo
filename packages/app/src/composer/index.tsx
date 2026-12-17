@@ -195,6 +195,7 @@ import { useIsDictationReady } from "@/hooks/use-is-dictation-ready";
 import { useForgeSearchQuery } from "@/git/use-forge-search-query";
 import { useCheckoutStatusQuery } from "@/git/use-status-query";
 import { useCheckoutPrStatusQuery } from "@/git/use-pr-status-query";
+import { useForgeIntegrationEnabled } from "@/git/use-forge-integration";
 import { getForgePresentation } from "@/git/forge";
 import { ForgeBrandIcon } from "@/git/forge-icon";
 import { useComposerForgeAutoAttach } from "./forge-auto-attach";
@@ -1984,6 +1985,7 @@ function ComposerContentImpl({
     : githubSearchResultsQuery.data?.items;
   const githubSearchItems = useMemo(() => githubSearchItemsRaw ?? [], [githubSearchItemsRaw]);
 
+  const forgeIntegrationEnabled = useForgeIntegrationEnabled(serverId);
   const attachmentMenuItems = useMemo<AttachmentMenuItem[]>(() => {
     const items: AttachmentMenuItem[] = [
       {
@@ -2005,8 +2007,8 @@ function ComposerContentImpl({
         },
       });
     }
-    items.push(
-      {
+    if (forgeIntegrationEnabled) {
+      items.push({
         id: "github",
         label: t("composer.attachments.addIssueOrPr", {
           context: forgePresentation.changeRequestContext,
@@ -2015,19 +2017,19 @@ function ComposerContentImpl({
         onSelect: () => {
           setIsGithubPickerOpen(true);
         },
+      });
+    }
+    items.push(...pluginAttachments.menuItems, {
+      id: "file",
+      label: t("composer.attachments.addFile"),
+      icon: <ThemedPaperclip size={ICON_SIZE.md} uniProps={iconForegroundMutedMapping} />,
+      onSelect: () => {
+        void handlePickFile();
       },
-      ...pluginAttachments.menuItems,
-      {
-        id: "file",
-        label: t("composer.attachments.addFile"),
-        icon: <ThemedPaperclip size={ICON_SIZE.md} uniProps={iconForegroundMutedMapping} />,
-        onSelect: () => {
-          void handlePickFile();
-        },
-      },
-    );
+    });
     return items;
   }, [
+    forgeIntegrationEnabled,
     forgePresentation,
     handlePasteImage,
     handlePickFile,
